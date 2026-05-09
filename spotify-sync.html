@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sync → Alpha Bravo Charlie</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --green: #1DB954;
+    --dark: #0a0a0a;
+    --card: #111;
+    --border: #222;
+    --text: #eee;
+    --muted: #666;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 800;
+    color: var(--green);
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: -1px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-align: center;
+    margin-bottom: 40px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    width: 100%;
+    max-width: 520px;
+    margin-bottom: 16px;
+  }
+
+  .label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  input {
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--green); }
+
+  .hint {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+
+  .hint a { color: var(--green); text-decoration: none; }
+
+  button {
+    width: 100%;
+    background: var(--green);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 16px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--green);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  #log {
+    width: 100%;
+    max-width: 520px;
+    display: none;
+  }
+
+  .log-entry {
+    font-size: 0.72rem;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.4;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot.ok { background: var(--green); }
+  .dot.err { background: #e74c3c; }
+  .dot.info { background: #f39c12; }
+
+  .progress-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  .success-banner {
+    background: #0d2b1a;
+    border: 1px solid var(--green);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    display: none;
+  }
+
+  .success-banner h2 {
+    font-family: 'Syne', sans-serif;
+    color: var(--green);
+    font-size: 1.3rem;
+    margin-bottom: 6px;
+  }
+
+  .success-banner p { color: var(--muted); font-size: 0.75rem; }
+</style>
+</head>
+<body>
+
+<h1>Alpha Bravo Charlie</h1>
+<p class="subtitle">Sincronizador de playlist · 427 canciones</p>
+
+<div class="stats">
+  <div class="stat">
+    <span class="stat-num">427</span>
+    <span class="stat-label">A añadir</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num" id="addedCount">0</span>
+    <span class="stat-label">Añadidas</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num" id="failCount">0</span>
+    <span class="stat-label">Errores</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">1. Tu Client ID de Spotify</div>
+  <input type="text" id="clientId" value="469cc1d9cfb64f34b15c233ecdeab4fd" />
+  <p class="hint">
+    Ve a <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a> → Crea una app → copia el Client ID.<br>
+    En "Redirect URIs" añade exactamente: <strong>http://localhost/</strong> (no hace falta un servidor real).
+  </p>
+</div>
+
+<div class="card">
+  <div class="label">2. ID de tu playlist Alpha Bravo Charlie</div>
+  <input type="text" id="playlistId" value="1GfLUoxJB7q49UW4bQF1n9" />
+  <p class="hint">Ya lo hemos rellenado con el ID de tu playlist. Puedes dejarlo así.</p>
+</div>
+
+<div style="width:100%;max-width:520px;">
+  <button id="authBtn" onclick="startAuth()">🔐 Conectar con Spotify</button>
+  <button id="syncBtn" onclick="startSync()" style="display:none;">▶ Añadir 427 canciones a Alpha Bravo Charlie</button>
+</div>
+
+<div class="progress-bar" id="progressBar" style="display:none; max-width:520px; width:100%;">
+  <div class="progress-fill" id="progressFill"></div>
+</div>
+
+<div class="success-banner" id="successBanner" style="max-width:520px;width:100%;">
+  <h2>✅ ¡Listo!</h2>
+  <p>Todas las canciones han sido añadidas a Alpha Bravo Charlie.</p>
+</div>
+
+<div id="log"></div>
+
+<script>
+const TRACK_URIS = ["spotify:track:6VHcg7WajStGsFMPO0ZQ9F","spotify:track:72O5JOfMVbbJVYD9DOCWMi","spotify:track:3Z7JMhKrVBiMvMd0xV1vyI","spotify:track:4IIFgOUMSAQFSuwaTgKqu8","spotify:track:0mnAmQX1pciMncT2qFCNmK","spotify:track:5adqS3stLaSPAEOszOnpXG","spotify:track:4waqcUQWdj0yH26STWl2Rq","spotify:track:4WiQA1AGWHFvaxBU6bHghs","spotify:track:2f0Ft2XdvNSMSY5TUlZgEz","spotify:track:1HNE2PX70ztbEl6MLxrpNL","spotify:track:4KacUpvbA3Mfo05gttTjhN","spotify:track:1ibeKVCiXORhvUpMmtsQWq","spotify:track:6hqt1z34Oz0OZtSfy62OFD","spotify:track:35k31HZI4z9PbBOioaI4dZ","spotify:track:6ebo7CQn4ILLGvXRmXHhQz","spotify:track:72ko9QbSW0PIR8rD0WItAH","spotify:track:4ts30sCNlUmzhRKANkoVwE","spotify:track:21t07fSxEHAjazqclabTEJ","spotify:track:68nZjz3bLH1MM0cURT1YVH","spotify:track:3TZiiTNmVhLRMhPksHqk8M","spotify:track:202lDfZtuB18VwWTCJxKMP","spotify:track:0fqrZVSenCW6vD2eFMx5pt","spotify:track:0CjaLvAqN97KPVWgOJ1vbD","spotify:track:3n3yFT4dGJuDRsF9mxdgc1","spotify:track:3jCCvNvtrjMmKayJ0W1vTO","spotify:track:3MjUtNVVq3C8Fn0MP3zhXa","spotify:track:1XyL3J7eTTKnxRZAM3LqIT","spotify:track:5EMWsTqsqmqEgnvDT5UY2M","spotify:track:3A9thYM7FgbIgTWGhS20Ul","spotify:track:4GHMmvA3Q2jTWej4Q6ss7j","spotify:track:4My8w8AA1JpG6E5SiAPvJL","spotify:track:1bxP4M9ICllcg7mel8kH89","spotify:track:5U6mpUWc5BJ9C9NW2w6CJP","spotify:track:6s8nHXTJVqFjXE4yVZPDHR","spotify:track:4OIJAOZkj6ChEvSIzUKDmQ","spotify:track:5k3U0OGYBccHdKJJu3HrUN","spotify:track:0qxtQ8rf3W1nId3D2r0xH4","spotify:track:0wz1LjDb9ZNEYwOmDJ3Q4b","spotify:track:1rsrri33ctr7nDU4Clf1qm","spotify:track:34AmZ4PMz9iNZVp9AMIGZj","spotify:track:2bPH3Ph0RHQuugStXcpyRP","spotify:track:7Bewui7KtaMzROeteRitRz","spotify:track:5WYRqdBrnfqy9uEOgtdVJy","spotify:track:3YXL6vPJ9w7X34z2uLRlbA","spotify:track:1BsgIVNn28WrDTrk0d9dUv","spotify:track:5T8EDUDqKcs6OSOwEsfqG7","spotify:track:300YN8ebGB90nDuzgz0f3O","spotify:track:7J3YKBt70o8iB3UXGtUiho","spotify:track:6tNQ70jh4OwmPGpYy6R2o9","spotify:track:4phvdPGXE8MGXsTBhqB5ht","spotify:track:4IJ9vuBmQmrl0LGbT1WiZb","spotify:track:2VCUcIPY3i6pv9Nu9Vg6k3","spotify:track:0AApLSvfvwSYZkAT50pIWM","spotify:track:1V2M3iax06Tw9gWcDZ8Zbs","spotify:track:7ifOnwJC0oH7cfbJQbUye1","spotify:track:7cTLth0d29EEHSuIPh3EwI","spotify:track:0lYa7M4RIUH55liF9gBfx8","spotify:track:2rLQRlOPV7dsexbNbvjw3k","spotify:track:0sqbGUEecNagMilnntIsuZ","spotify:track:2RVdq0QXC4JxU0X51ZQYaH","spotify:track:0XYnxyC3AgBO8B19iqc3r4","spotify:track:4VrRcBXuyEzilGPuSQQ01I","spotify:track:3bMu8pSm3EFVcWQk3n5HAN","spotify:track:2Hh3ETdQKrmSI3QS0hme7g","spotify:track:2dHHgzDwk4BJdRwy9uXhTO","spotify:track:39MK3d3fonIP8Mz9oHCTBB","spotify:track:3KkXRkHbMCARz0aVfEt68P","spotify:track:6Ec5LeRzkisa5KJtwLfOoW","spotify:track:5R9a4t5t5O0IsznsrKPVro","spotify:track:3Ueq2zboxwAbsvHrOjdEqz","spotify:track:1nND6VDerwJxLaUwVVCp28","spotify:track:0GeIXUfthmnfMLfPRdDiVt","spotify:track:5Jh1i0no3vJ9u4deXkb4aV","spotify:track:7frFMgNLiLH2udrlWLbbfA","spotify:track:5mTuGUq93D6eAOeJApPi8J","spotify:track:5pYy054Wcuj9CFdDIxZSVU","spotify:track:1nRBnmoVz7Hgs8ZQAbTqMK","spotify:track:56Km1EiKJMcV0Z70xRz9qi","spotify:track:2jLUl0xElM30KU1dDXnVIF","spotify:track:3WBiROoufYDG2sNBhDHgmI","spotify:track:6r0bDGDS8JJShneQkMAzj1","spotify:track:27wzXW9c9NlupwcZqDTr7Z","spotify:track:0KzAbK6nItSqNh8q70tb0K","spotify:track:53IYxgnDXvURbMoJL0ER95","spotify:track:0FIDCNYYjNvPVimz5icugS","spotify:track:45J4avUb9Ni0bnETYaYFVJ","spotify:track:221eHga9f9Ne4f8D7WVgPT","spotify:track:0luw44Of3IgnW2CHRnW2f7","spotify:track:7yqA3ERd335OsUEgwd3i6Q","spotify:track:3sQtyO2P7q9qfkXCGVtAUp","spotify:track:7rXIZ4HSQP2lCCkcA3SMXg","spotify:track:2komT9UQNsUDo7qvTDAZKn","spotify:track:5BnlA0DsG2mrwIUEDiclpy","spotify:track:0kVOor973ijVqOBhYqvaE8","spotify:track:2HQqhVP8NOaoIhPTQ8I5bm","spotify:track:3k3NWokhRRkEPhCzPmV8TW","spotify:track:6Xom58OOXk2SoU711L2IXO","spotify:track:07A4mFpXnuUrcRIc1S8ilz","spotify:track:0HZgYFimoJG9Ijy8InUWcV","spotify:track:3fZnKSNiyUJelUHj2Mygdp","spotify:track:7EZC6E7UjZe63f1jRmkWxt","spotify:track:58Jy5NMhkBLzE8Au5KFqLT","spotify:track:16kJ8NqNdHbwJe9kf1TJLe","spotify:track:4W5Axqgidf9SeSQ0NZxQJg","spotify:track:1gNb7lm1gpL374dBdKAK3R","spotify:track:65Lg0BbJnzTIPMlnXN3Knv","spotify:track:7DqrT8GBIQVB4WlteGrd6f","spotify:track:6Z0F3Mqj7tq1CBZo5qMlUg","spotify:track:5gB2IrxOCX2j9bMnHKP38i","spotify:track:4DnrAI8WyUY6gkOwl8GlPN","spotify:track:71GABxN1QMc3RbtKqhYvXb","spotify:track:2USlegnFJLrVLpoVfPimKB","spotify:track:6De0lHrwBfPfrhorm9q1Xl","spotify:track:4DbhxwlkhTbCTqlZptxmI6","spotify:track:5Libi2c8ot1w3RKt09COKG","spotify:track:3yzHIAzk3zVE1WgspS8W21","spotify:track:3y8Vq1dz0dzFDRvl3EM96W","spotify:track:1sXeyFJMg1NM8fCS2pRWs0","spotify:track:3egSGj2YB8QtGbzSLVjuKB","spotify:track:5dBvUkplYBBBb3sJ2VORQy","spotify:track:0yBglpoZq3eyGTAXma3SiA","spotify:track:1qpbJ8GiPc706AfGqZAIei","spotify:track:3y8Q1oFtxswO9pAiB3Q7ou","spotify:track:00hdjyXt6MohKnCyDmhxOL","spotify:track:6oyl7ELfrMqXLhGmIjXY9R","spotify:track:3AZXqe3LGCFD4r6YFJgaK3","spotify:track:0nssGbqC6ZSMx0OliWCkHk","spotify:track:3Kemg5QPEhEjOiWUFrTkXX","spotify:track:6RyaV7owmVU6fzEPE17sF1","spotify:track:6mQLN3zRtAp6ovjusyYKrV","spotify:track:19a3JfW8BQwqHWUMbcqSx8","spotify:track:4jXc8gWfKCq6OWSnIyvJ5V","spotify:track:4YyEyCoucJTM7xzts7vhXl","spotify:track:3aSJI8ivlOu6htKys9VeQi","spotify:track:4Clmg1g8n2yBYG13Z1oSdG","spotify:track:2Y71SOHm9QnOCG0vpMJJT8","spotify:track:3ZF1A4LIOEUSsBCPN1QN08","spotify:track:0BArBxWI5yOZnf8mjEkbdE","spotify:track:3sQHDJLdEFhoKeODMkuIQ6","spotify:track:5xZsIj4Sf2jE2xa1bVYvSi","spotify:track:1uQ6NWzUWB7tMIAvXZ104N","spotify:track:68pAuvgMDJRYn55Z8N8hRV","spotify:track:0j0xRtgz35Zn9jAVeaAVu9","spotify:track:0ll4uJMo7Rq0eOTJZZcCIg","spotify:track:6HzBy1qnE5oWHHErWPph4U","spotify:track:5KJZsSOFWjOgCYtTiuGJ5F","spotify:track:6uESkcfucG4ZKuHNDirAFL","spotify:track:4G1ds2AOOoSWEYM8WBCXhL","spotify:track:7ydqeezywg56Alcgj4LPfq","spotify:track:6zGePPOuozYH7UrCE8th35","spotify:track:1YrKHg6mIS9yYCpt1TH792","spotify:track:0qnJAwl50LPoswiUUiKfm7","spotify:track:5g4PnVWVKKAVVOjuXE5uYW","spotify:track:2hhuPr2R8aylJxyTEnjOWQ","spotify:track:2r596O3erSJEwjQqizF08N","spotify:track:7vzhS3cKiBCRpPORnDoM5A","spotify:track:70eDxAyAraNTiD6lx2ZEnH","spotify:track:6FB3v4YcR57y4tXFcdxI1E","spotify:track:4QtiVmuA88tPQiCOHZuQ5b","spotify:track:3NuK5xMlSlB6K2Qp16zf3h","spotify:track:1fLhGF1JfGQYj6EZLndD86","spotify:track:5knuzwU65gJK7IF5yJsuaW","spotify:track:3fvY2U1AzW0diYF0hnBbKt","spotify:track:6PDlkWmrq2ZKiUuFt2aQsH","spotify:track:6G12ZafqofSq7YtrMqUm76","spotify:track:456U68M8lIymkz56Zroxh8","spotify:track:3r9OpHiEaeMaBOa7kVtWtC","spotify:track:1bGyuctekGPsoCjHty6eAY","spotify:track:5AGnkbWCiF9u4ra54N9X1a","spotify:track:7aPsseax6rNFyipHn9A5CR","spotify:track:1A1xTBtNnJ09JNINiLjdOK","spotify:track:6VOoSi7mgFrKCeymxG6wKB","spotify:track:0f7ATKSMdPCzL5oGXZccyr","spotify:track:0fXVvo53LoppQI9Hx8FoOo","spotify:track:6aV7Bwv6WKxTIBxCpZmVBz","spotify:track:6IbuOIQOkrSQKJAvQo07f3","spotify:track:4pt5fDVTg5GhEvEtlz9dKk","spotify:track:4GvPlSOKfN7aXEuGW8zKUx","spotify:track:1fUZ5sHQqV6AMCwV5KtbgV","spotify:track:5rWIO1uP0GwAoU45RTBJ2F","spotify:track:5tXyNhNcsnn7HbcABntOSf","spotify:track:4wswaG5vmNINMZcVBsAyBP","spotify:track:62pSYErgGri97X9aIyBzHm","spotify:track:4VPoFy002PwspvctfYP6zx","spotify:track:48QmG1dfvMuYLxMPt7KSRA","spotify:track:7BGTVsxo14D9xSqqbHUcHT","spotify:track:2stkLJ0JNcXkIRDNF3ld6c","spotify:track:3xyr2ftM36QjKEpFAhZrGM","spotify:track:0qO4GfXADY9QfgcgtrasT9","spotify:track:27AycGPhBPGCc6YnTZTaSh","spotify:track:5bEn5VKDd0sD1uL2ZRCM05","spotify:track:0uqt3MShCD4uYCIRNm6d4o","spotify:track:3zl7j5ua8mF4JDYuxrfo01","spotify:track:4RqW6FZXZLUrndtWNaMGAf","spotify:track:1ntATsEazvDV1jw3iiZlID","spotify:track:74WjYdm3Lvbwnds4thYPUU","spotify:track:50KVOLNNqft8SJr5ybrv8G","spotify:track:59iOUHLoaKgFOfKHHO9fgQ","spotify:track:49MaeQHQvaHG8CXS99kR6Q","spotify:track:0KFPsX30uBNCDpkgdz0JrV","spotify:track:2r73nMR6Lm2kJSwEe5JlBs","spotify:track:6bfy5e5jWNcNSFAJzsMPED","spotify:track:1wncA7mz0ntqvZ8UzFokGk","spotify:track:7037bX3jdaUWUAXL12CHGy","spotify:track:2kQ1OvmMzs1xdlH020aJJh","spotify:track:2TCUMmklsJTLWHnoU4mSQ4","spotify:track:3H6wIwh1C3GVJI0LaWQF7P","spotify:track:3z0GeNGWyVduziP1cQ0mFN","spotify:track:48I2h2HnPqS1CMSlz7bZ7E","spotify:track:1DnQiHRa2XnfwIf8qVl5C1","spotify:track:4iMigesJsEKt8JczIwUrBO","spotify:track:2J9TGb5CRT4omfAgnKmXn5","spotify:track:4jiKildf5rQySu5OZ6BeFX","spotify:track:6krgGRDJCaqowb4Iy4IWs9","spotify:track:3bE8SznOXJ990MK1ElQnfr","spotify:track:3N25RDKNufh7Sz8v7fwtUP","spotify:track:1KBDpvNPkxe2ZLhIyVZqJr","spotify:track:1OMNi0Mi5nlPxvT6ruOJaz","spotify:track:2yF18E0Bhe4qw1OQGE6Qbk","spotify:track:6KigD0mlF4VGDYiSEzAyYw","spotify:track:0lm5iZIVsoixz2m0WVZO8n","spotify:track:7tpYw9o3R0OSt6UUvqD905","spotify:track:0nJW01T7XtvILxQgC5J7Wh","spotify:track:6QdwofpqDvvNxX88C9A0iQ","spotify:track:0B9x2BRHqj3Qer7biM3pU3","spotify:track:3NnxRwOIraeeGfwMIfQcut","spotify:track:2HPQB3pyTqyiQuxJZ9qFXJ","spotify:track:5tFCHPbtz4plGwDnH2b1QV","spotify:track:25bdVEqLdunmDjysmI7n1P","spotify:track:3ri9fLG89OdSpjxheYxU7S","spotify:track:3LtpKP5abr2qqjunvjlX5i","spotify:track:2FDTHlrBguDzQkp7PVj16Q","spotify:track:2BNcawEW0KlzLW9DeHzXZJ","spotify:track:7iabz12vAuVQYyekFIWJxD","spotify:track:00URgxWgyVoybGLhhmKr7g","spotify:track:3weNRklVDqb4Rr5MhKBR3D","spotify:track:7k9up0ORFQ0Su9hqZGV88l","spotify:track:3iHqUSg0LBRxAF5CzjBK9y","spotify:track:16EJNayKtC09M0Fi7Py47s","spotify:track:0HFkCSXRTUHCYJ148PdD0v","spotify:track:5yfE6GXTuJaAlepKoE0wJE","spotify:track:0ZqHo6eTBHUcOVjZzPvftT","spotify:track:7nRFsITVaSHko2Fw2Gcy59","spotify:track:0aQi1JGO1oKWEmKGfvf8TF","spotify:track:4AhrJnUccT5G6ZIBslE8E4","spotify:track:6dI9Y7O35JZbS8IQoTbeSn","spotify:track:7D0KYrSEk8NWkEsQr1ytQC","spotify:track:4SdyeA3ccBZSemQMaOdnle","spotify:track:3QMbspb1zO1XaREaQrRUh2","spotify:track:7es67JIZ333OB30dYfjfal","spotify:track:3z4XtoZVf8AOoR18Lnp7e1","spotify:track:4yWFdN9K3CgzPfMltDZ8Cj","spotify:track:1zIVr01FW9T3aWKmoBcmFd","spotify:track:1MXzojJav1N4cREWTFm1iZ","spotify:track:0fwIHsKXNEcb57u2um7z9I","spotify:track:3dFu4LIz5TqqWRISI7CJj1","spotify:track:2iVgM5C7m1G4CJGbms301G","spotify:track:2c4lkvFscid22nr32FByC4","spotify:track:6V1lDPAv04ezqfgl58Hb58","spotify:track:5hpOWFyKa1hvE5DnCoGV2A","spotify:track:4QE2lll1AHZw20DOnkGmZD","spotify:track:2FVSQR0FXAIBkPtkkIMigS","spotify:track:4bFDvUCl0ZMQ6yHAUaSsF5","spotify:track:3CqTTiYyJRJNmuxZcww8BP","spotify:track:20EnydkCy1x6OZsITbWQre","spotify:track:55oRR1s2W1xX2evrUCaOSb","spotify:track:5K7cuVLC8T88DYb9kCLROK","spotify:track:5VzeBUPnyf9rWSPkEFeL6X","spotify:track:2HafqoJbgXdtjwCOvNEF14","spotify:track:0XFNQRApcucLu0RZdbDB9F","spotify:track:4my5DN7JiWfabVsZEb9AWl","spotify:track:5KXGxTcH3tRMyudfdQs49N","spotify:track:2hHC2jw8qiE4IAPDGjU4Fu","spotify:track:5TMLavqGRKNxgzMBrVpC9R","spotify:track:7GbqE3MlkKosIaCvf50JRK","spotify:track:1lD3UtE3IVQGpSw7JL11BZ","spotify:track:1uAjXdRxH2PBCKGSWPagGJ","spotify:track:0NSLB3GCpO9SU69XH8jjiF","spotify:track:2GvlIZHqSDyXQgf5hWXsOd","spotify:track:1QlNSP591TexZq7RsHeB4k","spotify:track:4BfJzJBvxflvVEvWNye3Ap","spotify:track:6XYXV0wYsT5BnVqaY4rsWY","spotify:track:3E1FgPTXX203rgBTD5nlKF","spotify:track:1NE7ctDmeMclZuMNYY5o3j","spotify:track:4GoLVIAplQyplhitHFabfy","spotify:track:0Ndbfh9wjlvBDtGtRFOvyh","spotify:track:6mBrMo2CUoou15ZRqJpmI3","spotify:track:0PpNhRMNC25MctQXmWCEdZ","spotify:track:1mqMoMzSTXzCFcJiCj1aPs","spotify:track:0YQQEvfwU2APQYquWvkG9K","spotify:track:5BL6YFQSH2bFnNR8x3RFZM","spotify:track:0Z2Rq6nsVIYSe4lSWfFDUa","spotify:track:10aLZgKrwBG9ShQy8VbpnO","spotify:track:5Xxz4XYpz2aViGUfW50Y4O","spotify:track:4iVMg78nmEEA8i8KuIvNng","spotify:track:3x8lpZsa7NIkFWb5KehKfq","spotify:track:2hIYNzE47Axeg3qJ3KTluB","spotify:track:4LRPiXqCikLlN15c3yImP7","spotify:track:7HfIA6XWVZWsLC7SSBdavy","spotify:track:3XdNbJaYDLNT1ImBUMcnnm","spotify:track:2Jn6Aiv9uOkNcPa1kHNCpc","spotify:track:1SIl1FBbHmGa4PmJu5q6Lm","spotify:track:6yaNNYWPjkWHbh1jADEyJO","spotify:track:0H1q0VkGElcjVoh90VNb1Z","spotify:track:6qdMhG7pRFi0csRlFGvLE4","spotify:track:3nIR0Du92s5jnHt4uJHPUV","spotify:track:5bg75FJyHP0Vn0mNvlLxhT","spotify:track:76OGwb5RA9h4FxQPT33ekc","spotify:track:1NsIhiM0a8f2Ot33mhudfo","spotify:track:63WuQOXohQIxOxIFA2K7bR","spotify:track:01hEpx8jnOG4q7nDK14Rhi","spotify:track:62YtBUOYuyW9qelDb7tFWX","spotify:track:73vIOb4Q7YN6HeJTbscRx5","spotify:track:2Cp5UNKv8yUO6ng4ZDflRY","spotify:track:3g7ds9lLoBRTQag67wtUK3","spotify:track:2d0ZupCYQL3ME43vB3Dei3","spotify:track:0OHD6Ask31KqVqxge0OwlG","spotify:track:298vG7EUMAUWmvapd4PHL8","spotify:track:7iLuBTHJSXM2HalKHFqEEy","spotify:track:1E1nbIsPDO1PdtQwsAKKF3","spotify:track:78xAYXMtvQkDvlqJA3fKu6","spotify:track:1Ame8XTX6QHY0l0ahqUhgv","spotify:track:6Tj82tvIsDmfMTskuomuEq","spotify:track:65fpYBrI8o2cfrwf2US4gq","spotify:track:3KcPpKWyMrGEoYzChKtpnf","spotify:track:5xNUR50KxswPRAvx7S163g","spotify:track:0RoA7ObU6phWpqhlC9zH4Z","spotify:track:4ylWMuGbMXNDgDd8lErEle","spotify:track:45aBsnKRWUzhwbcqOJLwfe","spotify:track:4IsO1J5LSrVwkQOIEdZ417","spotify:track:6ZoOG5syYD7pQTkwdYQKeo","spotify:track:7b7hOHSEpFAsCkQ1ZFwRzw","spotify:track:5Zjcq47DoBhZqC5VLQ7YZj","spotify:track:6U2NuJILEOEpW2tVCuqKHb","spotify:track:02dphTJYUQ9pmdNC52iyOz","spotify:track:3YjwNCEpoKglPCNJNnUgaT","spotify:track:5lYGTQnGEKs57zHkBkayuE","spotify:track:0SvxydoxEEkXt9aMAqTfpB","spotify:track:26nKk5RN1eeCyRvwpTS2Or","spotify:track:0aeqToKAIt951omSGAyLS4","spotify:track:4gbVRS8gloEluzf0GzDOFc","spotify:track:5zFglKYiknIxks8geR8rcL","spotify:track:4cktbXiXOapiLBMprHFErI","spotify:track:5svL1PkWw8hPEAOdTNLexy","spotify:track:3VvyD7SxO6SO3IuCODFAfW","spotify:track:2ixiA4aH4VWCatWcqjvX2k","spotify:track:1p5BmwIT38llLiRkcEyBDi","spotify:track:2M0627dznvRUfgc6jp7cst","spotify:track:4yWNJBVG6jNSYANLmBtdwP","spotify:track:5QBXLSKFwp9GoFHaq5TQNJ","spotify:track:4dKSBx0CBQCK3tUQeQx2It","spotify:track:0BgRaFy7qnwT1PuUmSTFkf","spotify:track:5Hroj5K7vLpIG4FNCRIjbP","spotify:track:2QpFbRlnBo2TRhy5FyldSD","spotify:track:5qGizZYD1lbhGFdTR1yoFv","spotify:track:65kWtHIqg2IACNR9KP4KOS","spotify:track:5oLWKwAejXRkOv8bKaTBO7","spotify:track:1isXdpzFMO6EIkgdWjV2D8","spotify:track:4ViElQuRwSp33VmXzPURf7","spotify:track:5DHQKZCOZhGNTbYBCekWx0","spotify:track:1HZXuYCITCTXHMT4yLorXP","spotify:track:0HRVOW42zn1Sn3HU0IFWyN","spotify:track:4YJUTdZ0Pgl0ZeNyHYXeLd","spotify:track:1Ql9tFB88OP2aQuEp40jfx","spotify:track:55BClNby0SuB7MHxp1Tdn8","spotify:track:3l8Ennt1PqShViwh0tkWuc","spotify:track:3K8BeABgLXZ3JHhdM3rZBx","spotify:track:3T07pNAEVr9adeIG9i1ex4","spotify:track:559iApdlv09JGqYMF89vGM","spotify:track:0BJdpD3m8414QOj8iqFYMR","spotify:track:11S6IMRsMsqXUMKQCJiJyO","spotify:track:36aXUhhO0DPLkeLEHoPisL","spotify:track:6zCnkDNYK9IJi1WOTNp5h2","spotify:track:5lhcHMDQpNwhM62lSOrvLf","spotify:track:6gIRGXpw4Uy2RyUaE5JKb7","spotify:track:2fTsFCKRFQ5M0igJgabnLA","spotify:track:6U7GUjtamt2P0LcFod1dBT","spotify:track:69aj4fQBQCAHoGcn1PBbGS","spotify:track:56XC5MEe1Mimy8mGKJMy27","spotify:track:7F3qD5xZ7wwUxMCOlADlRx","spotify:track:3SuUYcKmuH2p7xOSejkz37","spotify:track:0LxeutyTlaT6i4pPJJehvC","spotify:track:7iiPURF6Hx1ZJUzgA4jGln","spotify:track:1naJAcUboo4EXg8B04Evn1","spotify:track:2JY04WbtwfYltefsImOcjg","spotify:track:1B3t5xC2jzTgjDOwawchu8","spotify:track:0yVgHOzwO688YSD2C2nAZa","spotify:track:1ClQpnPU9M6mQpXGvhGPvQ","spotify:track:2eqDUxbd0JPEhNrJdPlHLs","spotify:track:1NpW5kyvO4XrNJ3rnfcNy3","spotify:track:4cyYC67XY3weSVmSLdKLP8","spotify:track:3AEZUABDXNtecAOSC1qTfo","spotify:track:12Yks8mkJ9iOHvUTvz1sY2","spotify:track:1GKQBz38X0U79FPDvl9Kxr","spotify:track:3bkBVEmRJuJZNh5iVgJkWm","spotify:track:3DhD3hWyou0QluBBTSiBC5","spotify:track:0T60IXa1r17UghrbuV03k0","spotify:track:3vZPbsYvI6hPv7g2znHIyM","spotify:track:1PtL0YQRtq3qxDGUSwZPJ5","spotify:track:4qq8SuhgHd77ZBvLpyuuGh","spotify:track:7rn94fZKrOwHunAgWtvJUs","spotify:track:3uFvmoGSzajAXxJRdV6Mh2","spotify:track:2CvOqDpQIMw69cCzWqr5yr","spotify:track:1NhPKVLsHhFUHIOZ32QnS2","spotify:track:4tPL9PeVZY4c0jUPtSD5nx","spotify:track:6MIIRR1bmAe1b567CDKsAU","spotify:track:2agBDIr9MYDUducQPC1sFU","spotify:track:7k4t7uLgtOxPwTpFmtJNTY","spotify:track:7ndTONDDRFGiPnnhOzOXxq","spotify:track:2FrWIJn9LaahbmYvzWGr7v","spotify:track:2xUl8Bp6eLddk5mdv8I2Wo","spotify:track:5ORUJZT75gCQLn8mtP9zgQ","spotify:track:59qrUpoplZxbIZxk6X0Bm3","spotify:track:3tjFYV6RSFtuktYl3ZtYcq","spotify:track:02q7qbOYbE89NMFEtOklcc","spotify:track:5AEs83CYoPApEjYEJGbTuJ","spotify:track:2sWiygeCvOSSMjS0pwR80M","spotify:track:3SipFlNddvL0XNZRLXvdZD","spotify:track:0qvfIq8RsH3sOZk9JIuUhn","spotify:track:3LlmKSHR3Rs0Y3KHQLAYDk","spotify:track:6GcHdF3ttN0u6YdMISLxHZ","spotify:track:70cTMpcgWMcR18t9MRJFjB","spotify:track:5LlXYUfSei584BdUJ05Lo3","spotify:track:0BQXMBMiFDuRgEp73vLNet","spotify:track:1p7m9H4H8s0Y7SgRm7j3ED","spotify:track:5NV19rJlAYrAAFXQTZVC55","spotify:track:2zQPi1daDcELSMkpDGwHsn"];
+
+let accessToken = null;
+let added = 0, failed = 0;
+
+function log(msg, type = 'info') {
+  const el = document.getElementById('log');
+  el.style.display = 'block';
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="dot ${type}"></span><span>${msg}</span>`;
+  el.insertBefore(entry, el.firstChild);
+}
+
+const CLIENT_ID = '469cc1d9cfb64f34b15c233ecdeab4fd';
+const REDIRECT_URI = location.href.split('?')[0].split('#')[0];
+const SCOPE = 'playlist-modify-public playlist-modify-private';
+
+function generateRandom(len) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(len))).map(b => chars[b % chars.length]).join('');
+}
+
+async function sha256(plain) {
+  const enc = new TextEncoder().encode(plain);
+  const hash = await crypto.subtle.digest('SHA-256', enc);
+  return btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+async function startAuth() {
+  const verifier = generateRandom(64);
+  const challenge = await sha256(verifier);
+  sessionStorage.setItem('pkce_verifier', verifier);
+  const url = `https://accounts.spotify.com/authorize?client_id=${CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPE)}&code_challenge_method=S256&code_challenge=${challenge}`;
+  window.location = url;
+}
+
+async function exchangeCode(code) {
+  const verifier = sessionStorage.getItem('pkce_verifier');
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI, client_id: CLIENT_ID, code_verifier: verifier })
+  });
+  const data = await res.json();
+  return data.access_token;
+}
+
+async function addTracksChunk(playlistId, uris) {
+  const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uris })
+  });
+  return res.ok;
+}
+
+async function startSync() {
+  const playlistId = document.getElementById('playlistId').value.trim();
+  document.getElementById('syncBtn').disabled = true;
+  document.getElementById('progressBar').style.display = 'block';
+
+  const chunks = [];
+  for (let i = 0; i < TRACK_URIS.length; i += 100) chunks.push(TRACK_URIS.slice(i, i + 100));
+  log(`Añadiendo ${TRACK_URIS.length} canciones en ${chunks.length} lotes...`, 'info');
+
+  for (let i = 0; i < chunks.length; i++) {
+    const ok = await addTracksChunk(playlistId, chunks[i]);
+    if (ok) { added += chunks[i].length; log(`Lote ${i+1}/${chunks.length} ✓ — ${chunks[i].length} canciones añadidas`, 'ok'); }
+    else { failed += chunks[i].length; log(`Lote ${i+1}/${chunks.length} ✗ — error`, 'err'); }
+    document.getElementById('addedCount').textContent = added;
+    document.getElementById('failCount').textContent = failed;
+    document.getElementById('progressFill').style.width = `${((i+1)/chunks.length)*100}%`;
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  if (failed === 0) {
+    document.getElementById('successBanner').style.display = 'block';
+    log('¡Todo listo! Alpha Bravo Charlie está completa 🎉', 'ok');
+  }
+}
+
+window.onload = async () => {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  if (code) {
+    window.history.replaceState({}, document.title, location.pathname);
+    log('Obteniendo token...', 'info');
+    accessToken = await exchangeCode(code);
+    if (accessToken) {
+      document.getElementById('authBtn').style.display = 'none';
+      document.getElementById('syncBtn').style.display = 'block';
+      log('✅ Conectado a Spotify correctamente', 'ok');
+    } else {
+      log('❌ Error obteniendo token. Inténtalo de nuevo.', 'err');
+    }
+  }
+};
+</script>
+</body>
+</html>
