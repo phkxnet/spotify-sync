@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playlist Sync</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+  :root { --green:#1DB954;--dark:#0a0a0a;--card:#111;--border:#222;--text:#eee;--muted:#555;--red:#e74c3c; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--dark);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px 60px;}
+  h1{font-family:'Syne',sans-serif;font-size:clamp(1.6rem,6vw,2.4rem);font-weight:800;color:var(--green);text-align:center;margin-bottom:6px;letter-spacing:-1px;}
+  .subtitle{color:var(--muted);font-size:.7rem;text-align:center;margin-bottom:32px;letter-spacing:2px;text-transform:uppercase;}
+  .steps{width:100%;max-width:540px;display:flex;flex-direction:column;gap:12px;}
+  .step{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;transition:border-color .3s;}
+  .step.active{border-color:var(--green);}
+  .step.done{border-color:#1a4a2a;}
+  .step.locked{opacity:.4;pointer-events:none;}
+  .step-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .step-num{width:28px;height:28px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:.85rem;flex-shrink:0;}
+  .step.active .step-num{background:var(--green);color:#000;}
+  .step.done .step-num{background:#1a4a2a;color:var(--green);}
+  .step-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;}
+  .label{font-size:.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;margin-top:14px;}
+  .label:first-of-type{margin-top:0;}
+  input[type=text]{width:100%;background:#1a1a1a;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Space Mono',monospace;font-size:.78rem;padding:11px 13px;outline:none;transition:border-color .2s;}
+  input:focus{border-color:var(--green);}
+  .hint{font-size:.63rem;color:var(--muted);margin-top:7px;line-height:1.7;}
+  .hint a{color:var(--green);text-decoration:none;}
+  .file-zone{border:1.5px dashed var(--border);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative;margin-bottom:4px;}
+  .file-zone:hover,.file-zone.dragover{border-color:var(--green);background:#0d1f14;}
+  .file-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .file-zone .icon{font-size:1.6rem;margin-bottom:6px;}
+  .file-zone .file-label{font-size:.72rem;color:var(--muted);}
+  .file-zone .file-name{font-size:.75rem;color:var(--green);margin-top:4px;font-weight:700;}
+  .btn{width:100%;background:var(--green);color:#000;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:.95rem;padding:14px;cursor:pointer;transition:opacity .2s,transform .1s;margin-top:14px;letter-spacing:.3px;}
+  .btn:hover:not(:disabled){opacity:.88;transform:translateY(-1px);}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .results-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;}
+  .stat{background:#0d0d0d;border:1px solid var(--border);border-radius:10px;padding:14px 10px;text-align:center;}
+  .stat-num{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--green);display:block;}
+  .stat-num.red{color:var(--red);}
+  .stat-num.yellow{color:#f39c12;}
+  .stat-label{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;line-height:1.4;}
+  .song-list{max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;margin-top:10px;}
+  .song-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #1a1a1a;font-size:.72rem;}
+  .song-item:last-child{border-bottom:none;}
+  .song-item input[type=checkbox]{flex-shrink:0;accent-color:var(--green);width:16px;height:16px;}
+  .song-info{flex:1;min-width:0;}
+  .song-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+  .song-artist{color:var(--muted);font-size:.65rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .progress-bar{width:100%;height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin:14px 0 0;}
+  .progress-fill{height:100%;background:var(--green);border-radius:3px;transition:width .3s;width:0%;}
+  .progress-text{font-size:.68rem;color:var(--muted);margin-top:6px;text-align:center;}
+  .log{margin-top:10px;max-height:180px;overflow-y:auto;}
+  .log-entry{font-size:.68rem;padding:6px 0;border-bottom:1px solid #1a1a1a;display:flex;align-items:flex-start;gap:8px;line-height:1.4;}
+  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+  .dot.ok{background:var(--green);}
+  .dot.err{background:var(--red);}
+  .dot.info{background:#f39c12;}
+  .success-banner{background:#0a1f11;border:1px solid var(--green);border-radius:12px;padding:22px;text-align:center;margin-top:10px;}
+  .success-banner h2{font-family:'Syne',sans-serif;color:var(--green);font-size:1.3rem;margin-bottom:6px;}
+  .success-banner p{color:var(--muted);font-size:.72rem;}
+  .select-all-btn{font-size:.65rem;color:var(--green);background:none;border:none;cursor:pointer;font-family:'Space Mono',monospace;margin-top:8px;text-decoration:underline;padding:0;}
+</style>
+</head>
+<body>
+
+<h1>Playlist Sync</h1>
+<p class="subtitle">Spotify Playlist Manager</p>
+
+<div class="steps">
+
+  <div class="step active" id="step1">
+    <div class="step-header"><div class="step-num">1</div><div class="step-title">Connect Spotify</div></div>
+    <div class="label">Your Client ID</div>
+    <input type="text" id="clientIdInput" placeholder="Paste your Spotify Client ID" />
+    <p class="hint">
+      Get it free at <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a><br>
+      Create an app → copy Client ID → Redirect URI must be:<br>
+      <strong>https://phkxnet.github.io/spotify-sync/spotify-sync.html</strong>
+    </p>
+    <button class="btn" onclick="connectSpotify()">🔐 Connect with Spotify</button>
+  </div>
+
+  <div class="step locked" id="step2">
+    <div class="step-header"><div class="step-num">2</div><div class="step-title">Upload Your Playlists</div></div>
+    <p class="hint" style="margin-bottom:12px;">Export from <a href="https://exportify.net" target="_blank">exportify.net</a> and upload here.</p>
+    <div class="label">Main Playlist (songs will be added here)</div>
+    <div class="file-zone" id="zone1">
+      <input type="file" accept=".csv" onchange="handleMain(this)" />
+      <div class="icon">🎯</div>
+      <div class="file-label">Tap to upload main playlist CSV</div>
+      <div class="file-name" id="name1"></div>
+    </div>
+    <div class="label" style="margin-top:14px;">Other Playlists (to compare)</div>
+    <div class="file-zone" id="zone2">
+      <input type="file" accept=".csv" multiple onchange="handleOthers(this)" />
+      <div class="icon">📂</div>
+      <div class="file-label">Tap to upload one or more CSVs</div>
+      <div class="file-name" id="name2"></div>
+    </div>
+    <button class="btn" id="compareBtn" disabled onclick="doCompare()">🔍 Compare Playlists</button>
+  </div>
+
+  <div class="step locked" id="step3">
+    <div class="step-header"><div class="step-num">3</div><div class="step-title">Missing Songs</div></div>
+    <div class="results-grid">
+      <div class="stat"><span class="stat-num" id="statBoth">—</span><span class="stat-label">In Both</span></div>
+      <div class="stat"><span class="stat-num red" id="statMissing">—</span><span class="stat-label">Missing</span></div>
+      <div class="stat"><span class="stat-num yellow" id="statOnly">—</span><span class="stat-label">Only in Main</span></div>
+    </div>
+    <div id="missingSongsContainer" style="display:none;">
+      <button class="select-all-btn" onclick="toggleAll()">Select / Deselect all</button>
+      <div class="song-list" id="songList"></div>
+      <div class="label" style="margin-top:16px;">Destination Playlist ID</div>
+      <p class="hint">The part of the Spotify URL after /playlist/</p>
+      <input type="text" id="playlistIdInput" placeholder="e.g. 1GfLUoxJB7q49UW4bQF1n9" style="margin-top:8px;" />
+      <button class="btn" onclick="addSelected()">➕ Add Selected Songs</button>
+    </div>
+    <div id="noMissingMsg" style="display:none;text-align:center;color:var(--green);font-size:.8rem;margin-top:10px;">✅ All songs are already in your main playlist!</div>
+  </div>
+
+  <div class="step locked" id="step4">
+    <div class="step-header"><div class="step-num">4</div><div class="step-title">Adding Songs...</div></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">0 / 0</div>
+    <div class="log" id="log"></div>
+    <div class="success-banner" id="successBanner" style="display:none;">
+      <h2>✅ Done!</h2>
+      <p id="successMsg"></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const REDIRECT_URI = 'https://phkxnet.github.io/spotify-sync/spotify-sync.html';
+const SCOPE = 'playlist-modify-public playlist-modify-private';
+let accessToken = null, mainPlaylist = null, otherPlaylists = [], missingSongs = [];
+
+function generateRandom(len) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(len))).map(b => chars[b % chars.length]).join('');
+}
+
+async function sha256(plain) {
+  const enc = new TextEncoder().encode(plain);
+  const hash = await crypto.subtle.digest('SHA-256', enc);
+  return btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+async function connectSpotify() {
+  const clientId = document.getElementById('clientIdInput').value.trim();
+  if (!clientId) { alert('Please enter your Client ID'); return; }
+  localStorage.setItem('sp_client_id', clientId);
+  const verifier = generateRandom(64);
+  const challenge = await sha256(verifier);
+  sessionStorage.setItem('pkce_verifier', verifier);
+  sessionStorage.setItem('client_id', clientId);
+  window.location = `https://accounts.spotify.com/authorize?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPE)}&code_challenge_method=S256&code_challenge=${challenge}`;
+}
+
+async function exchangeCode(code, clientId) {
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT_URI,client_id:clientId,code_verifier:sessionStorage.getItem('pkce_verifier')})
+  });
+  return (await res.json()).access_token;
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  const headers = lines[0].split(',').map(h => h.replace(/"/g,'').trim());
+  return lines.slice(1).map(line => {
+    const vals = []; let cur = '', inQ = false;
+    for (const ch of line) {
+      if (ch === '"') inQ = !inQ;
+      else if (ch === ',' && !inQ) { vals.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    vals.push(cur.trim());
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = (vals[i]||'').replace(/^"|"$/g,''));
+    return obj;
+  }).filter(r => r['Track URI']);
+}
+
+function readFile(file) {
+  return new Promise((res,rej) => { const r = new FileReader(); r.onload = e => res(parseCSV(e.target.result)); r.onerror = rej; r.readAsText(file); });
+}
+
+async function handleMain(input) {
+  mainPlaylist = await readFile(input.files[0]);
+  document.getElementById('name1').textContent = '✓ ' + input.files[0].name;
+  checkReady();
+}
+
+async function handleOthers(input) {
+  otherPlaylists = [];
+  for (const f of Array.from(input.files)) otherPlaylists.push(...await readFile(f));
+  document.getElementById('name2').textContent = '✓ ' + Array.from(input.files).map(f=>f.name).join(', ');
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('compareBtn').disabled = !(mainPlaylist && otherPlaylists.length > 0);
+}
+
+function doCompare() {
+  const mainURIs = new Set(mainPlaylist.map(t => t['Track URI']));
+  const otherURIs = new Set(otherPlaylists.map(t => t['Track URI']));
+  const both = mainPlaylist.filter(t => otherURIs.has(t['Track URI'])).length;
+  const onlyMain = mainPlaylist.filter(t => !otherURIs.has(t['Track URI'])).length;
+  const seen = new Set();
+  missingSongs = otherPlaylists.filter(t => !mainURIs.has(t['Track URI']) && !seen.has(t['Track URI']) && seen.add(t['Track URI']));
+
+  document.getElementById('statBoth').textContent = both;
+  document.getElementById('statMissing').textContent = missingSongs.length;
+  document.getElementById('statOnly').textContent = onlyMain;
+  setStep('step3');
+
+  if (missingSongs.length === 0) {
+    document.getElementById('noMissingMsg').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('missingSongsContainer').style.display = 'block';
+  const list = document.getElementById('songList');
+  list.innerHTML = '';
+  missingSongs.forEach((t,i) => {
+    const div = document.createElement('div');
+    div.className = 'song-item';
+    div.innerHTML = `<input type="checkbox" id="chk${i}" checked /><div class="song-info"><div class="song-name">${t['Track Name']||'—'}</div><div class="song-artist">${t['Artist Name(s)']||''}</div></div>`;
+    list.appendChild(div);
+  });
+}
+
+function toggleAll() {
+  const boxes = document.querySelectorAll('#songList input[type=checkbox]');
+  const all = Array.from(boxes).every(b => b.checked);
+  boxes.forEach(b => b.checked = !all);
+}
+
+async function addSelected() {
+  const playlistId = document.getElementById('playlistIdInput').value.trim();
+  if (!playlistId) { alert('Please enter the destination playlist ID'); return; }
+  const selected = missingSongs.filter((_,i) => document.getElementById(`chk${i}`)?.checked);
+  if (!selected.length) { alert('No songs selected'); return; }
+  setStep('step4');
+  const uris = selected.map(t => t['Track URI']);
+  const chunks = [];
+  for (let i = 0; i < uris.length; i += 100) chunks.push(uris.slice(i, i+100));
+  let added = 0, failed = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+      method: 'POST',
+      headers: {'Authorization':`Bearer ${accessToken}`,'Content-Type':'application/json'},
+      body: JSON.stringify({uris: chunks[i]})
+    });
+    if (res.ok) { added += chunks[i].length; logEntry(`Batch ${i+1}/${chunks.length} ✓ — ${chunks[i].length} songs added`, 'ok'); }
+    else { failed += chunks[i].length; logEntry(`Batch ${i+1}/${chunks.length} ✗ — error`, 'err'); }
+    document.getElementById('progressFill').style.width = `${((i+1)/chunks.length)*100}%`;
+    document.getElementById('progressText').textContent = `${added+failed} / ${uris.length}`;
+    await new Promise(r => setTimeout(r, 300));
+  }
+  document.getElementById('successBanner').style.display = 'block';
+  document.getElementById('successMsg').textContent = `${added} songs added successfully${failed > 0 ? `, ${failed} failed` : '.'}`;
+}
+
+function logEntry(msg, type) {
+  const el = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = 'log-entry';
+  d.innerHTML = `<span class="dot ${type}"></span><span>${msg}</span>`;
+  el.insertBefore(d, el.firstChild);
+}
+
+function setStep(active) {
+  const order = ['step1','step2','step3','step4'];
+  const ai = order.indexOf(active);
+  order.forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done','locked');
+    if (i < ai) el.classList.add('done');
+    else if (i === ai) el.classList.add('active');
+    else el.classList.add('locked');
+  });
+}
+
+window.onload = async () => {
+  const saved = localStorage.getItem('sp_client_id');
+  if (saved) document.getElementById('clientIdInput').value = saved;
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  if (code) {
+    window.history.replaceState({}, document.title, location.pathname);
+    const clientId = sessionStorage.getItem('client_id') || localStorage.getItem('sp_client_id');
+    accessToken = await exchangeCode(code, clientId);
+    if (accessToken) setStep('step2');
+    else alert('Error connecting to Spotify. Please try again.');
+  }
+};
+</script>
+</body>
+</html>
